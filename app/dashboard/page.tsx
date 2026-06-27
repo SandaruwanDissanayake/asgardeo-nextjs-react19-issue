@@ -1,4 +1,3 @@
-// app/dashboard/page.tsx
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -12,27 +11,26 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       
-      {/* 📡 Asgardeo User Component එක හරහා ආරක්ෂිතව දත්ත කියවනවා */}
+
       <User>
         {(user) => {
           
-          // 🧠 React Render Side-Effect එකක් (Redirect) Safe විදිහට කරන්න useEffect එකක් පාවිච්චි කරනවා
-          // මෙතනදී Render වෙන ගමන් State Update වෙන්නේ නැහැ!
+          
           // eslint-disable-next-line react-hooks/rules-of-hooks
           useEffect(() => {
-            // Asgardeo එකෙන් user object එක ලැබුණාම (ලොඩ් වී ඉවර වූ පසු)
+            
             if (user !== undefined) {
               if (!user || (!user.userName && !user.email)) {
-                // 🔒 යූසර් ලොග් වෙලා නැත්නම් කෙලින්ම හෝම් පේජ් එකට හරවනවා
+                
                 router.push('/');
               } else {
-                // ✅ යූසර් ලොග් වෙලා නම් ලෝඩින් ස්ක්‍රීන් එක අයින් කරනවා
+               
                 setIsChecking(false);
               }
             }
           }, [user]);
 
-          // ⏳ සෙෂන් එක චෙක් කරනකන් හෝ රීඩිරෙක්ට් වෙනකන් ලෝඩර් එක පෙන්වනවා
+          
           if (isChecking || !user) {
             return (
               <div className="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center text-slate-100 z-50">
@@ -42,7 +40,7 @@ export default function DashboardPage() {
             );
           }
 
-          // 🎉 යූසර් ලොග් වෙලා ඉන්නවා නම් විතරක් පහත UI එක Render වෙනවා
+         
           return (
             <>
               {/* 🌐 DASHBOARD HEADER */}

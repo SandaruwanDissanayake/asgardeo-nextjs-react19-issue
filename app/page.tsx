@@ -1,4 +1,3 @@
-// app/page.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -106,7 +105,7 @@ export default function Home() {
               <p className="text-sm text-slate-500 mb-6">
                 Sign in with your Asgardeo account to experience full profile management and session control.
               </p>
-              {/* 🛠️ ප්‍රධාන Sign In බටන් එක කෙලින්ම Style කලා */}
+              
               <SignInButton className="w-full text-center cursor-pointer bg-orange-600 hover:bg-orange-500 text-white font-medium py-3 rounded-xl transition-all shadow-lg shadow-orange-600/20 active:scale-[0.98]">
                 Sign In with Asgardeo
               </SignInButton>

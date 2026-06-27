@@ -1,4 +1,3 @@
-// proxy.ts (Root directory)
 import { asgardeoMiddleware } from '@asgardeo/nextjs/middleware';
 
 export const proxy = asgardeoMiddleware();
