@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Asgardeo Auth Next.js 16 + React 19 Compatibility Issue Tracker
 
-## Getting Started
+This repository provides a minimal reproducible example (MRE) showcasing the breaking integration issues between the `@asgardeo/nextjs` (v1.x) Auth SDK and modern web stacks running **Next.js 16 (with Turbopack)** and **React 19**.
 
-First, run the development server:
+The goal of this repository is to track, document, and provide an architectural blueprint to resolve these compatibility gaps within the core Asgardeo JavaScript Monorepo.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## 🚨 The Core Problems
+
+When upgrading a Next.js application integrated with Asgardeo to Next.js 16 and React 19, the application fails during local development and build states due to two distinct architectural changes in upstream frameworks:
+
+### 1. Infinite Session Verification Loop (React 19 Concurrent Rendering)
+The application completely freezes on the `Verifying secure session...` loader screen on client-side hydration. 
+* **Cause:** The SDK triggers an inline state dispatch or route context synchronization directly inside the execution block of the rendering phase (specifically around components inheriting from context or `<User />` hooks).
+* **React 19 Behavior:** In React 19's strict concurrent rendering, dispatching a state change while another component is rendering is strictly forbidden and results in a broken UI cycle or infinite loops.
+
+#### Console Error Log:
+```text
+Cannot update a component (`Router`) while rendering a different component (`BaseUser`).
+To locate the bad setState() call inside `BaseUser`, follow the stack trace as described in...
+    at BaseUser (index.js:145)
+    at renderRootConcurrent (react-dom.development.js:24510)
+```
+### 2.Native Proxy Router Conflict (middleware.ts vs proxy.ts in Next.js 16)
+When spinning up the development server using Turbopack (next dev --turbo), routing completely breaks or halts with unhandled exceptions.
+* **Cause: Next.js 16 natively deprecates the traditional standalone global middleware.ts interceptor hook for internal request redirection, establishing the new decoupled proxy.ts architecture for edge/node request management.
+
+* **Result: The SDK's underlying routing configuration fails to comply with the named exports expected by the modern Turbopack proxy router.
+
+---
+
+## 🛠️ Proposed Architectural Fixes (The Solution)
+To achieve native compatibility with React 19 and Next.js 16+, the core SDK code inside the asgardeo/javascript monorepo (packages/nextjs) requires the following modifications:
+
+### Fix 01: Wrap State Dispatches in Side-Effects (useEffect)
+All active context mutations inside client-facing components (such as packages/nextjs/src/client/components/*) must be wrapped within standard hooks to prevent rendering side-effects.
+
+#### ❌ Before (Breaking in React 19):
+
+``` // Executing inside the component's direct rendering flow
+if (status === "authenticated" && !user.isAuthenticated) {
+    setIsAuthenticated(true);
+} 
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+#### After (React 19 Compliant):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```// Properly deferred to the layout/commit phase via side-effects
+useEffect(() => {
+    if (status === "authenticated" && !user.isAuthenticated) {
+        setIsAuthenticated(true);
+    }
+}, [status, user.isAuthenticated]);
+```
+### Fix 02: Support the proxy.ts Entry-Point Export Configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The bundler config (esbuild.config.mjs) and the source entry directories within the SDK must explicitly package and export a proxy configuration block alongside middleware to gracefully allow Next.js 16 engines to capture routing contexts.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+# 🚀 How to Reproduce
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 1.Clone this repository:
+```
+git clone [https://github.com/](https://github.com/)<your-username>/asgardeo-nextjs-react19-issue.git
+cd asgardeo-nextjs-react19-issue
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2.Install dependencies:
 
-## Deploy on Vercel
+```
+npm install
+# or
+pnpm install
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3.Run the development server with Turbopack enabled:
+```
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 4.Observe the console layout warning and the infinite Verifying secure session... hydration screen on the initial browser handshake.
